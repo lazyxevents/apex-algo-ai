@@ -110,6 +110,13 @@ def _setup_candidates(prefix: list[dict]) -> list[tuple[str, str]]:
     return list(dict.fromkeys(out))
 
 
+def _research_status(trades: int, holdout_samples: int, holdout_expectancy: float) -> str:
+    """Classify underlying-only evidence without implying option execution readiness."""
+    if holdout_samples >= 12 and holdout_expectancy > 0.12:
+        return "RESEARCH_ONLY_UNDERLYING"
+    return "WATCH" if trades >= 6 else "LOW_SAMPLE"
+
+
 def _evaluate_trade(candles: list[dict], i: int, direction: str, horizon: int = 10, rr: float = 1.5) -> dict:
     prefix = candles[: i + 1]
     atr = _atr(prefix)
@@ -206,12 +213,7 @@ class StrategyLab:
                 holdout_expectancy = sum(x["r"] for x in holdout) / len(holdout) if holdout else 0.0
                 # Underlying index candles plus a fixed cost proxy do not validate option-premium execution.
                 # Keep positive results visible for research, but never promote them as trade candidates.
-                status = (
-                    "RESEARCH_ONLY_UNDERLYING"
-                    if len(holdout) >= 12 and holdout_expectancy > 0.12
-                    else "WATCH" if trades >= 6
-                    else "LOW_SAMPLE"
-                )
+                status = _research_status(trades, len(holdout), holdout_expectancy)
                 train_rows = [x for x in rows if x["set"] == "TRAIN"]
                 holdout_rows = [x for x in rows if x["set"] == "HOLDOUT"]
                 metrics = {
