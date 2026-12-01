@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import './AgentMonitor.css'
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://apex-algo-backend.onrender.com' : 'http://localhost:8000')
-const FLEET_TARGET = 100
 
 type Agent = {
   id: string
@@ -79,12 +78,8 @@ export default function AgentMonitor() {
   const llm = data?.llm || {}
   const llmPaused = llm.lastStatus === 'rate_limited' && Number(llm.cooldownRemainingSeconds || 0) > 0
   const llmHealthy = llm.configured && llm.lastStatus === 'ok'
-  const slots = useMemo(() => Array.from({ length: FLEET_TARGET }, (_, index) => ({
-    number: index + 1,
-    agent: agents[index] || null,
-  })), [agents])
+  const slots = useMemo(() => agents.map((agent, index) => ({ number: index + 1, agent })), [agents])
   const running = data?.running || 0
-  const provisionedPct = Math.min(100, ((data?.registered || 0) / FLEET_TARGET) * 100)
 
   return <section className="agent-command" aria-label="APEX agent fleet control center">
     <div className="agent-command-top">
@@ -93,7 +88,7 @@ export default function AgentMonitor() {
         <div>
           <div className="agent-kicker">AUTONOMOUS INTELLIGENCE NETWORK <span className="agent-version">RUNTIME / 01</span></div>
           <h2>Agent Command Center</h2>
-          <p>100-agent architecture overview · live telemetry from the production backend</p>
+          <p>Live telemetry from actual registered backend workers</p>
         </div>
       </div>
       <div className={`agent-connection ${error ? 'offline' : 'online'}`}><i/>{error ? 'BACKEND DISCONNECTED' : 'LIVE TELEMETRY'} <span>· 3 SEC</span></div>
@@ -104,11 +99,9 @@ export default function AgentMonitor() {
     <div className="agent-command-layout">
       <aside className="agent-overview">
         <div className="agent-fleet-number">
-          <div><small>REGISTERED WORKERS</small><strong>{data?.registered ?? '—'}<em> / 100</em></strong></div>
-          <span className="agent-fleet-target">FLEET<br/>TARGET</span>
+          <div><small>REGISTERED WORKERS</small><strong>{data?.registered ?? '—'}</strong></div>
+          <span className="agent-fleet-target">ACTUAL<br/>WORKERS</span>
         </div>
-        <div className="agent-fleet-progress"><span style={{ width: `${provisionedPct}%` }}/></div>
-        <div className="agent-fleet-progress-label"><span>{data?.registered ?? 0} provisioned</span><b>{Math.max(0, FLEET_TARGET - (data?.registered || 0))} slots not provisioned</b></div>
 
         <div className="agent-stat-grid">
           <div className="agent-stat"><small>RUNNING</small><strong className="agent-green">{data?.running ?? '—'}</strong><span>Executing now</span></div>
@@ -131,17 +124,17 @@ export default function AgentMonitor() {
 
       <div className="agent-fleet">
         <div className="agent-fleet-head">
-          <div><small>FLEET TOPOLOGY</small><h3>100 Agent Slots</h3><p>Live workers are highlighted. Unprovisioned slots are roadmap capacity, not running bots.</p></div>
-          <div className="agent-legend"><span><i className="live"/> LIVE / REGISTERED</span><span><i className="planned"/> NOT PROVISIONED</span></div>
+          <div><small>FLEET TOPOLOGY</small><h3>Registered Agent Slots</h3><p>Only real backend-registered workers are shown here.</p></div>
+          <div className="agent-legend"><span><i className="live"/> LIVE / REGISTERED</span></div>
         </div>
-        <div className="agent-slot-grid" aria-label="100 agent fleet slots">
+        <div className="agent-slot-grid" aria-label="Registered agent slots">
           {slots.map(slot => <div
             key={slot.number}
-            title={slot.agent ? `#${pad(slot.number)} ${slot.agent.name} — ${slot.agent.status}` : `#${pad(slot.number)} Planned slot — not provisioned`}
+            title={slot.agent ? `#${pad(slot.number)} ${slot.agent.name} — ${slot.agent.status}` : `#${pad(slot.number)} ${slot.agent.name} — ${slot.agent.status}`}
             className={`agent-slot ${slot.agent ? slot.agent.status.toLowerCase() : 'planned'}`}
           ><span>{pad(slot.number)}</span>{slot.agent && <i/>}</div>)}
         </div>
-        <div className="agent-fleet-caption"><b>{data?.registered ?? 0} REAL WORKER ROLES</b><span>·</span><span>{FLEET_TARGET - (data?.registered || 0)} future slots</span><span>·</span><span>{running} executing now</span></div>
+        <div className="agent-fleet-caption"><b>{data?.registered ?? 0} REGISTERED WORKER ROLES</b><span>·</span><span>{running} executing now</span></div>
       </div>
     </div>
 
