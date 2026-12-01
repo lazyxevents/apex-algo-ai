@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.risk import (
+    calculate_profit_protecting_trailing_stop,
     calculate_execution_learning_penalties,
     calculate_option_premium_stop_distance,
     calculate_scalp_target_distance,
@@ -74,3 +75,25 @@ def test_execution_learning_does_not_penalize_normal_target_trade():
         net_pnl=70,
     )
     assert feedback["total"] == 0
+
+
+
+def test_trailing_stop_locks_more_than_old_fixed_25_percent_target_rule():
+    assert calculate_profit_protecting_trailing_stop(
+        entry=100, current_price=109, target=112, current_stop=100,
+        activation_progress=0.65, lock_fraction=0.60,
+    ) == 105.4
+
+
+def test_trailing_stop_does_not_activate_before_progress_threshold():
+    assert calculate_profit_protecting_trailing_stop(
+        entry=100, current_price=107, target=112, current_stop=96,
+        activation_progress=0.65, lock_fraction=0.60,
+    ) == 96
+
+
+def test_trailing_stop_never_moves_backwards_after_retracement():
+    assert calculate_profit_protecting_trailing_stop(
+        entry=100, current_price=107, target=112, current_stop=105.4,
+        activation_progress=0.65, lock_fraction=0.60,
+    ) == 105.4

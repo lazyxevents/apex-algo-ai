@@ -204,12 +204,21 @@ class StrategyLab:
                 score = expectancy * min(1.0, trades / 30.0)
                 holdout = [x for x in rows if x["set"] == "HOLDOUT"]
                 holdout_expectancy = sum(x["r"] for x in holdout) / len(holdout) if holdout else 0.0
-                status = "RESEARCH_CANDIDATE" if len(holdout) >= 12 and holdout_expectancy > 0.12 else "WATCH" if trades >= 6 else "LOW_SAMPLE"
+                # Underlying index candles plus a fixed cost proxy do not validate option-premium execution.
+                # Keep positive results visible for research, but never promote them as trade candidates.
+                status = (
+                    "RESEARCH_ONLY_UNDERLYING"
+                    if len(holdout) >= 12 and holdout_expectancy > 0.12
+                    else "WATCH" if trades >= 6
+                    else "LOW_SAMPLE"
+                )
                 train_rows = [x for x in rows if x["set"] == "TRAIN"]
                 holdout_rows = [x for x in rows if x["set"] == "HOLDOUT"]
                 metrics = {
                     "researchOnly": True,
                     "usesOptionPremium": False,
+                    "promotionEligible": False,
+                    "promotionBlockReason": "Underlying candles and a fixed cost proxy do not validate option-premium execution.",
                     "costBpsRoundTrip": 20.0,
                     "entryFill": "NEXT_CANDLE_OPEN",
                     "trainSamples": len(train_rows),

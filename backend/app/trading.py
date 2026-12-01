@@ -25,7 +25,7 @@ from .research_engine import research_engine
 from .pattern_references import pattern_reference_service
 from .strategy import ARMS, adaptive_learner, evaluate_ema_liquidity_scalp, evaluate_mtf_continuation, evaluate_signal, market_context, select_option
 from .multi_index import assess_index_candidate, build_multi_index_selection
-from .risk import calculate_option_premium_stop_distance, calculate_scalp_target_distance, calculate_underlying_stop_distance
+from .risk import calculate_option_premium_stop_distance, calculate_profit_protecting_trailing_stop, calculate_scalp_target_distance, calculate_underlying_stop_distance
 
 IST = ZoneInfo(settings.timezone)
 
@@ -475,12 +475,14 @@ class TradingEngine:
             meta["grossPnl"] = round(gross_pnl, 2)
             meta["estimatedCharges"] = float(costs["total"])
             meta["costModel"] = costs
-            reward_distance = max(0.01, trade.target - trade.entry)
-            progress = (trade.current_price - trade.entry) / reward_distance
-            if progress >= 0.75:
-                trade.stop = max(trade.stop, trade.entry + reward_distance * 0.25)
-            elif progress >= 0.50:
-                trade.stop = max(trade.stop, trade.entry)
+            trade.stop = calculate_profit_protecting_trailing_stop(
+                entry=trade.entry,
+                current_price=trade.current_price,
+                target=trade.target,
+                current_stop=trade.stop,
+                activation_progress=0.65,
+                lock_fraction=0.60,
+            )
 
             if force_status:
                 trade.status = force_status

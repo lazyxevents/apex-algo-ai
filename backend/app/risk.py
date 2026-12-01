@@ -104,6 +104,34 @@ def calculate_scalp_target_distance(
 
 
 
+def calculate_profit_protecting_trailing_stop(
+    entry: float,
+    current_price: float,
+    target: float,
+    current_stop: float,
+    activation_progress: float = 0.65,
+    lock_fraction: float = 0.60,
+) -> float:
+    """Trail after meaningful progress and retain a fraction of the best move."""
+    entry = max(0.0, _number(entry))
+    current_price = max(0.0, _number(current_price))
+    target = max(0.0, _number(target))
+    current_stop = max(0.0, _number(current_stop))
+    reward_distance = target - entry
+    if entry <= 0 or reward_distance <= 0:
+        return round(current_stop, 2)
+
+    progress = (current_price - entry) / reward_distance
+    activation = min(1.0, max(0.0, _number(activation_progress, 0.65)))
+    fraction = min(0.95, max(0.0, _number(lock_fraction, 0.60)))
+    if progress < activation:
+        return round(current_stop, 2)
+
+    favorable_move = max(0.0, current_price - entry)
+    candidate = entry + favorable_move * fraction
+    return round(max(current_stop, min(target, candidate)), 2)
+
+
 def calculate_execution_learning_penalties(meta: dict, status: str, net_pnl: float) -> dict:
     """Small, bounded learning penalties for repeatable execution-quality failures."""
     entry = max(0.0, _number(meta.get("entryPremium") or meta.get("entry")))
